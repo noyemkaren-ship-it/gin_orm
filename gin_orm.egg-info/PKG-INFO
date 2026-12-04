@@ -1,0 +1,21 @@
+Metadata-Version: 2.4
+Name: gin_orm
+Version: 0.1.0
+Summary: Мини-CRUD-библиотека репозиториев для SQLAlchemy
+Author-email: TycanAuthor <noyemkaren@gmail.com>
+License-Expression: MIT
+Project-URL: Homepage, https://github.com/ваш-username/gin
+Requires-Python: >=3.10
+Description-Content-Type: text/markdown
+Requires-Dist: sqlalchemy[asyncio]>=2.0
+Requires-Dist: aiosqlite>=0.19
+
+# gin_orm
+
+Мини-CRUD-библиотека репозиториев для SQLAlchemy.
+
+## Установка
+pip install gin_orm
+
+## Использование
+...
