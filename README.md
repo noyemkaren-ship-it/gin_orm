@@ -36,9 +36,9 @@
 pip install git+https://github.com/noyemkaren-ship-it/gin_orm.git
 
 С фиксацией на тег (стабильная версия):
-
+```bash
 pip install git+https://github.com/noyemkaren-ship-it/gin_orm.git@v0.1.0
-
+````
 ### Из wheel-файла
 
 Скачай `gin_orm-0.1.0-py3-none-any.whl` из [Releases](https://github.com/noyemkaren-ship-it/gin_orm/releases) и установи:
@@ -47,9 +47,22 @@ pip install gin_orm-0.1.0-py3-none-any.whl
 
 > ⚠️ Имя пакета — `gin_orm`, а импорт — `from gin import ...`. Это нормально, как у `python-telegram-bot` → `import telegram`.
 
+## logger
+пример кода с logger 
+```python
+from gin_orm import (
+    logg, AsyncLogger
+)
+
+@logg('localhost', 8000)
+async def test(logger: AsyncLogger):
+    await logger.echo("Test успешен")
+```
+
 ## Логгер
 
 Для использования логгера импортируй `AsyncLogger`:
+```python
 
 async def main():
     async with AsyncLogger("127.0.0.1", 8080, file_path="logs/app.log") as logger:
@@ -59,9 +72,9 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
-
+```
 ## Шаблоны
-
+```python
 import asyncio
 from gin import TemplateEngine, AsyncTemplateEngine
 
@@ -89,9 +102,9 @@ async def main():
     print(s)  # <li>A</li><li>B</li>
 
 asyncio.run(main())
-
+```
 ## Быстрый старт (async)
-
+```python
 import asyncio
 from datetime import datetime
 
@@ -99,7 +112,7 @@ from sqlalchemy import String, DateTime, func
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from gin import AsyncRepositoryMixin, get_async_link
+from gin_orm import AsyncRepositoryMixin, get_async_link
 
 engine = create_async_engine(get_async_link("test.db"), echo=False)
 SessionLocal = async_sessionmaker(engine, expire_on_commit=False)  # важно!
@@ -148,13 +161,12 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
-
+```
 ## Быстрый старт (sync)
-
+```python
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-
-from gin import SyncRepositoryMixin
+from gin_orm import SyncRepositoryMixin
 
 engine = create_engine("sqlite:///./test.db")
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
@@ -168,7 +180,7 @@ class UserRepository(SyncRepositoryMixin[User]):
 repo = UserRepository(SessionLocal)
 user = repo.create(User(name="Bob", email="bob@example.com"))
 print(repo.all(User))
-
+```
 ## API — методы репозитория
 
 Все методы ниже появляются у класса через наследование от `AsyncRepositoryMixin[Model]` / `SyncRepositoryMixin[Model]`. Синтаксис одинаковый, разница только в `await` для async-версии.
@@ -192,23 +204,23 @@ print(repo.all(User))
 **Бросает:** `GinCannotCreate` — если БД отклонила вставку (unique, NULL, FK и т.п.).
 
 Пример 1 — простое создание:
-
+```python
 user = await repo.create(User(name="Alice", email="alice@example.com"))
 print(user.id)          # заполнен после refresh
 print(user.created_at)  # server_default тоже подтянулся
-
+```
 Пример 2 — ловим unique-конфликт:
-
+```python
 try:
     await repo.create(User(name="Alice2", email="alice@example.com"))
 except GinCannotCreate as e:
     print(f"не создалось: {e}")
-
+```
 Пример 3 — создать несколько подряд:
-
+```python
 for i in range(5):
     await repo.create(User(name=f"User{i}", email=f"u{i}@example.com"))
-
+```
 ---
 
 ### all
@@ -274,23 +286,22 @@ except GinNotFound as e:
     print(f"нет такого: {e}")  # User not found (id=9999)
 
 Пример 3 — не найдено, без исключения:
-
+```python
 user = await repo.get(User, raise_if_missing=False, id=9999)
 print(user)  # None
-
+```
 Пример 4 — несколько фильтров (AND):
-
+```python
 user = await repo.get(User, name="Alice", is_active=True)
-
+```
 Пример 5 — поиск по email (частый кейс):
-
+```python
 user = await repo.get(User, raise_if_missing=False, email="alice@example.com")
 if user is None:
     print("пользователь не зарегистрирован")
-
+```
 > ⚠️ `get` использует `filter_by`, то есть только `==`. Для `>`, `<`, `LIKE`, `IN` — пиши кастомный метод с `select(...).where(...)`.
 
----
 
 ### filter
 
@@ -351,12 +362,12 @@ posts = await repo.filter(Post, author_id=1)
 **Бросает:** `GinInternalServerError` — при ошибке БД (включая нарушение unique).
 
 Пример 1 — обновить несколько полей:
-
+```python
 user = await repo.get(User, id=1)
 updated = await repo.update(user, name="Alice Cooper", is_active=False)
 print(updated.name)        # Alice Cooper
 print(updated.is_active)   # False
-
+```
 Пример 2 — обновить одно поле:
 
 await repo.update(user, email="new@example.com")
@@ -366,11 +377,11 @@ await repo.update(user, email="new@example.com")
 await repo.update(user, is_active=False)
 
 Пример 4 — обновление по цепочке (get → update):
-
+```python
 user = await repo.get(User, email="alice@example.com")
 user = await repo.update(user, name="Alice C.")
 print(user.name)  # Alice C.
-
+```
 > 💡 `update` не проверяет, существует ли объект в БД. Если передать detached-объект с несуществующим `id` — SQLAlchemy кинет ошибку, которую `gin` обернёт в `GinInternalServerError`.
 
 ---
@@ -390,20 +401,20 @@ print(user.name)  # Alice C.
 **Бросает:** `GinInternalServerError` — при ошибке БД (например, FK constraint).
 
 Пример 1 — удалить по id:
-
+```python
 user = await repo.get(User, id=1)
 await repo.delete(user)
-
+```
 Пример 2 — проверить, что удалилось:
-
+```python
 print(await repo.get(User, raise_if_missing=False, id=1))  # None
-
+```
 Пример 3 — удалить всех неактивных (циклом):
-
+```python
 inactive = await repo.filter(User, is_active=False)
 for u in inactive:
     await repo.delete(u)
-
+```
 > ⚠️ После `delete` объект остаётся в памяти, но в БД его уже нет. Не пытайся делать `update` на нём — получишь ошибку.
 
 ---
@@ -583,7 +594,7 @@ async def list_users(session = Depends(get_db)):
 ## Кастомные методы в репозитории
 
 Миксин даёт базу, а доменную специфику добавляй в самом классе:
-
+```python
 class UserRepository(AsyncRepositoryMixin[User]):
     def __init__(self, session: async_sessionmaker):
         self.session = session
@@ -597,9 +608,9 @@ class UserRepository(AsyncRepositoryMixin[User]):
     async def count_active(self) -> int:
         users = await self.filter(User, is_active=True)
         return len(users)
-
+```
 Пример использования:
-
+```python
 repo = UserRepository(SessionLocal)
 
 user = await repo.get_by_email("alice@example.com")
@@ -607,7 +618,7 @@ if user:
     user = await repo.activate(user)
 
 print("активных:", await repo.count_active())
-
+```
 ## Рецепты
 
 ### Регистрация пользователя с валидацией (async)
@@ -656,7 +667,7 @@ async def get_with_posts(self, user_id: int) -> User | None:
         return (await session.execute(stmt)).scalar_one_or_none()
 
 ### Массовое создание в одной транзакции
-
+```python
 async def create_many(self, models: list) -> list:
     async with self.session() as session:
         session.add_all(models)
@@ -664,7 +675,7 @@ async def create_many(self, models: list) -> list:
         for m in models:
             await session.refresh(m)
     return models
-
+```
 ## Важные нюансы
 
 1. **`expire_on_commit=False`** в `async_sessionmaker`/`sessionmaker` — обязателен. Иначе после выхода из `async with` объект «протухнет» и обращение к `user.id` упадёт с `DetachedInstanceError`.
@@ -673,6 +684,16 @@ async def create_many(self, models: list) -> list:
 4. **Lazy-связи в async опасны.** После `await repo.all(User)` обращение к `user.posts` без `selectinload` даст `MissingGreenlet`. Загружай связи явно в кастомных методах.
 5. **Миксины вместо декораторов.** Наследование `AsyncRepositoryMixin[User]` / `SyncRepositoryMixin[User]` / `AsyncValidatorMixin` / `SyncValidatorMixin` даёт полное автодополнение в PyCharm. Декораторы `@async_repository` / `@sync_repository` / `@async_validate` / `@sync_validate` больше не используются.
 6. **Порядок наследования:** валидатор — **перед** репозиторием: `class X(AsyncValidatorMixin, AsyncRepositoryMixin[User])`.
+
+### Еще немного кода
+Недавно добавился новый пакет gin_orm.another SyncToken и AsyncToken
+Пример SyncToken
+```python
+from gin_orm.another import SyncTokenOperation
+
+with SyncTokenOperation(json_file_path='secret_key.json') as token:
+    token_result = SyncTokenOperation.jwt_token_create(payload={'user_id': '1'})
+```
 
 ## Требования
 
