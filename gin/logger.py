@@ -12,16 +12,6 @@ class LogLevel(Enum):
 
 
 class AsyncLogger:
-    """
-    Асинхронный логгер с записью в консоль и в файл.
-
-    Особенности:
-    - Никаких asyncio.run() внутри корутин (это антипаттерн!)
-    - Запись в файл через asyncio.to_thread (не блокирует event loop)
-    - asyncio.Lock для сериализации записи в файл
-    - Буферизация + периодический flush
-    - Корректное закрытие через async context manager
-    """
 
     def __init__(
             self,
@@ -57,7 +47,6 @@ class AsyncLogger:
         self._started = True
         if self.file_path:
             self.file_path.parent.mkdir(parents=True, exist_ok=True)
-            # создаём/очищаем файл при старте
             await asyncio.to_thread(self.file_path.write_text, "", encoding="utf-8")
             self._flush_task = asyncio.create_task(self._periodic_flush())
 
@@ -96,7 +85,7 @@ class AsyncLogger:
             await self.start()
 
         line = self._format(level, msg)
-        print(line)  # не блокирующая запись в консоль
+        print(line)
 
         if self.file_path:
             async with self._lock:

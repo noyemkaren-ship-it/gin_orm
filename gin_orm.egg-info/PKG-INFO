@@ -1,14 +1,36 @@
 Metadata-Version: 2.4
 Name: gin_orm
 Version: 0.1.0
-Summary: Мини-CRUD-библиотека репозиториев для SQLAlchemy
+Summary: Мини-CRUD-библиотека репозиториев для SQLAlchemy + JWT-операции
 Author-email: TycanAuthor <noyemkaren@gmail.com>
-License-Expression: MIT
-Project-URL: Homepage, https://github.com/ваш-username/gin
+License: MIT
+Project-URL: Homepage, https://github.com/noyemkaren-ship-it/gin
+Keywords: sqlalchemy,orm,crud,jwt,async,repository
+Classifier: Development Status :: 3 - Alpha
+Classifier: Intended Audience :: Developers
+Classifier: License :: OSI Approved :: MIT License
+Classifier: Programming Language :: Python :: 3
+Classifier: Programming Language :: Python :: 3.10
+Classifier: Programming Language :: Python :: 3.11
+Classifier: Programming Language :: Python :: 3.12
+Classifier: Programming Language :: Python :: 3.13
+Classifier: Framework :: AsyncIO
+Classifier: Topic :: Database
+Classifier: Topic :: Software Development :: Libraries :: Python Modules
 Requires-Python: >=3.10
 Description-Content-Type: text/markdown
 Requires-Dist: sqlalchemy[asyncio]>=2.0
 Requires-Dist: aiosqlite>=0.19
+Provides-Extra: jwt
+Requires-Dist: pyjwt>=2.8; extra == "jwt"
+Requires-Dist: aiofiles>=23.0; extra == "jwt"
+Provides-Extra: dev
+Requires-Dist: pyjwt>=2.8; extra == "dev"
+Requires-Dist: aiofiles>=23.0; extra == "dev"
+Requires-Dist: pytest>=7.4; extra == "dev"
+Requires-Dist: pytest-asyncio>=0.23; extra == "dev"
+Requires-Dist: ruff>=0.4; extra == "dev"
+Requires-Dist: mypy>=1.8; extra == "dev"
 
 # gin_orm
 

@@ -1,9 +1,6 @@
 from __future__ import annotations
-
 from typing import Any, Generic, Sequence, TypeVar
-
 from sqlalchemy import select
-
 from gin.exceptions import (
     GinCannotCreate,
     GinInternalServerError,
@@ -150,8 +147,6 @@ class AsyncRepositoryMixin(Generic[ModelT]):
             raise GinInternalServerError(f"failed to update {type(model).__name__}: {e}") from e
 
 
-# Оставлены только как no-op для совместимости со старым кодом.
-# В новом коде используй наследование от миксинов.
 def sync_repository(cls: type) -> type:
     return cls
 
