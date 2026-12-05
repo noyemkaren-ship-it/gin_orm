@@ -4,7 +4,6 @@ gin_orm/__init__.py
 gin_orm/decorator.py
 gin_orm/help.py
 gin_orm/logger.py
-gin_orm/validator.py
 gin_orm.egg-info/PKG-INFO
 gin_orm.egg-info/SOURCES.txt
 gin_orm.egg-info/dependency_links.txt
@@ -15,4 +14,6 @@ gin_orm/another/template.py
 gin_orm/another/token.py
 gin_orm/exceptions/__init__.py
 gin_orm/exceptions/exception.py
-gin_orm/sqlalchemy_orm/__init__.py
+gin_orm/orm/__init__.py
+gin_orm/validate/__init__.py
+gin_orm/validate/validator.py
