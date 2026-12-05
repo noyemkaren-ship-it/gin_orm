@@ -735,6 +735,141 @@ with SyncTokenOperation(json_file_path='secret_key.json') as token:
 - SQLAlchemy ≥ 2.0 (`sqlalchemy[asyncio]`)
 - aiosqlite ≥ 0.19 (для async SQLite; для Postgres используй `asyncpg`)
 
+## Новое обновлени виде миграции
+
+## Быстрый старт
+
+Подключение к базе:
+
+```python
+from gin_orm import get_async_link
+from gin_orm.orm import (
+    Column, Integer, String, DeclarativeBase,
+    create_async_engine, async_sessionmaker, AsyncSession,
+)
+
+class Base(DeclarativeBase):
+    pass
+
+class User(Base):
+    __tablename__ = "users"
+    id = Column(Integer, primary_key=True)
+    name = Column(String, nullable=False)
+
+engine = create_async_engine(get_async_link("app.db"))
+async_session = async_sessionmaker(engine, expire_on_commit=False, class_=AsyncSession)
+```
+
+Репозиторий:
+
+```python
+from gin_orm import AsyncRepositoryMixin
+
+class UserRepository(AsyncRepositoryMixin):
+    def __init__(self, session_factory):
+        self.session = session_factory
+
+repo = UserRepository(async_session)
+```
+
+Использование:
+
+```python
+user = await repo.create(User(name="karen"))
+users = await repo.all(User)
+one = await repo.get(User, name="karen")
+many = await repo.filter(User, name="karen")
+first = await repo.first(User, name="karen")
+total = await repo.count(User)
+exists = await repo.exists(User, name="karen")
+```
+
+Для синхронного кода используйте `SyncRepositoryMixin` с `create_engine` и `sessionmaker`. Методы те же, только без `await`.
+
+## Миграции
+
+Синхронно:
+
+```python
+from gin_orm.migration import migration_add_new_column
+
+User.engine = engine
+migration_add_new_column(User, "email", str, default_type="has not email")
+```
+
+Асинхронно:
+
+```python
+from gin_orm.migration import async_migration_add_new_column
+
+User.engine = engine
+await async_migration_add_new_column(User, "email", str, default_type="has not email")
+```
+
+Доступные функции:
+
+- `add_new_column` — добавить колонку
+- `drop_column` — удалить колонку
+- `rename_column` — переименовать колонку
+- `change_column_type` — сменить тип колонки (на SQLite пересоздаёт таблицу)
+- `create_table` — создать таблицу
+- `drop_table` — удалить таблицу
+
+Асинхронные версии называются с префиксом `async_`. Все функции идемпотентны: возвращают `True`, если изменение применено, и `False`, если уже было. `engine` можно передать явно параметром `engine=`.
+
+## Логгер
+
+```python
+from gin_orm import logg, AsyncLogger
+
+@logg(host="localhost", port=8000)
+async def index_service(logger: AsyncLogger):
+    await logger.echo("index")
+    return {"hello": "world"}
+```
+
+Логгер внедряется через аргумент функции. Удобно использовать в FastAPI-эндпоинтах: `return await index_service()`.
+
+## JWT
+
+```python
+from gin_orm import SyncTokenOperation, AsyncTokenOperation
+
+op = SyncTokenOperation("config.json")
+token = op.jwt_token_create({"sub": "user_123"})
+data = op.jwt_token_decode(token)
+ok = op.jwt_token_verify(token)
+```
+
+Асинхронная версия:
+
+```python
+op = await AsyncTokenOperation.create("config.json")
+token = await op.jwt_token_create({"sub": "user_123"})
+```
+
+`config.json` должен содержать `key` и опционально `algorithm` и `expires_in`.
+
+## Валидаторы
+
+```python
+from gin_orm import SyncValidatorMixin, AsyncValidatorMixin
+
+class Validator(AsyncValidatorMixin):
+    pass
+
+v = Validator()
+await v.email_validate("user@example.com")
+await v.password_validate("Secret123!")
+await v.have_profanity_checker("some text")
+```
+
+Проверяет email (формат и одноразовые домены), пароль (длина, регистр, цифры, спецсимволы, слабые паттерны) и нецензурную лексику (с учётом leet-замен).
+
+## Лицензия
+
+MIT
+
 ## Лицензия
 
 MIT

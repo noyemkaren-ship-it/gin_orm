@@ -14,6 +14,8 @@ gin_orm/another/template.py
 gin_orm/another/token.py
 gin_orm/exceptions/__init__.py
 gin_orm/exceptions/exception.py
+gin_orm/migration/__init__.py
+gin_orm/migration/migrations.py
 gin_orm/orm/__init__.py
 gin_orm/validate/__init__.py
 gin_orm/validate/validator.py
