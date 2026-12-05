@@ -9,17 +9,12 @@ EMAIL_REGEX = re.compile(
 )
 
 DISPOSABLE_DOMAINS = {
-    "10minutemail.com",
-    "temp-mail.org",
-    "guerrillamail.com",
-    "mailinator.com",
-    "yopmail.com",
-    "throwawaymail.com",
+    "10minutemail.com", "temp-mail.org", "guerrillamail.com",
+    "mailinator.com", "yopmail.com", "throwawaymail.com",
 }
 
 WEAK_PATTERNS = ("qwerty", "12345", "password", "admin", "letmein", "welcome")
 
-# Единое множество (было два разных определения — это был баг)
 BAD_WORDS = {
     "блять", "сука", "пенис", "гандон", "хуеглот", "fuck",
     "хуй", "хyй", "блядина", "нахуй", "ебал", "ебут",
@@ -31,20 +26,13 @@ LEET_MAP = str.maketrans({
     "a": "а", "@": "а", "4": "а",
     "b": "б", "6": "б",
     "e": "е", "3": "е", "ё": "е",
-    "k": "к",
-    "m": "м",
+    "k": "к", "m": "м",
     "o": "о", "0": "о",
-    "p": "р",
-    "c": "с", "$": "с",
-    "t": "т",
-    "y": "у",
-    "x": "х",
+    "p": "р", "c": "с", "$": "с",
+    "t": "т", "y": "у", "x": "х",
 })
 
 
-# ---------------------------------------------------------------------------
-# Чистые sync-воркеры (запускаются в потоках через asyncio.to_thread)
-# ---------------------------------------------------------------------------
 def _check_email(email: str) -> bool:
     if not isinstance(email, str):
         return False
@@ -52,9 +40,7 @@ def _check_email(email: str) -> bool:
     if not EMAIL_REGEX.match(email):
         return False
     _, domain = email.split("@", 1)
-    if ".." in email or domain in DISPOSABLE_DOMAINS:
-        return False
-    return True
+    return ".." not in email and domain not in DISPOSABLE_DOMAINS
 
 
 def _check_password(password: str) -> bool:
@@ -62,42 +48,26 @@ def _check_password(password: str) -> bool:
         return False
     if any(ch.isspace() for ch in password):
         return False
-
-    has_upper = any(ch.isupper() for ch in password)
-    has_lower = any(ch.islower() for ch in password)
-    has_digit = any(ch.isdigit() for ch in password)
-    has_special = any(not ch.isalnum() for ch in password)
-
-    if not (has_upper and has_lower and has_digit and has_special):
+    if not (any(c.isupper() for c in password)
+            and any(c.islower() for c in password)
+            and any(c.isdigit() for c in password)
+            and any(not c.isalnum() for c in password)):
         return False
-
-    pwd_lower = password.lower()
-    if any(pattern in pwd_lower for pattern in WEAK_PATTERNS):
-        return False
-    return True
+    pwd = password.lower()
+    return not any(p in pwd for p in WEAK_PATTERNS)
 
 
 def _check_profanity(text: str) -> bool:
     if not isinstance(text, str) or not text.strip():
         return False
-
-    normalized = text.lower().translate(LEET_MAP)
-    collapsed = re.sub(r"(.)\1+", r"\1", normalized)
-
+    collapsed = re.sub(r"(.)\1+", r"\1", text.lower().translate(LEET_MAP))
     words = re.findall(r"[а-яa-z]+", collapsed)
-    if any(word in BAD_WORDS for word in words):
+    if any(w in BAD_WORDS for w in words):
         return True
-
     glued = re.sub(r"[^а-яa-z]", "", collapsed)
-    if any(bad_word in glued for bad_word in BAD_WORDS if len(bad_word) >= 4):
-        return True
-
-    return False
+    return any(w in glued for w in BAD_WORDS if len(w) >= 4)
 
 
-# ---------------------------------------------------------------------------
-# Sync-миксин — все методы объявлены явно, PyCharm видит их
-# ---------------------------------------------------------------------------
 class SyncValidatorMixin:
     def email_validate(self, email: str) -> bool:
         return _check_email(email)
@@ -109,9 +79,6 @@ class SyncValidatorMixin:
         return _check_profanity(text)
 
 
-# ---------------------------------------------------------------------------
-# Async-миксин — все методы объявлены явно
-# ---------------------------------------------------------------------------
 class AsyncValidatorMixin:
     async def email_validate(self, email: str) -> bool:
         return await asyncio.to_thread(_check_email, email)
@@ -125,7 +92,6 @@ class AsyncValidatorMixin:
     async def validate_user_payload(
         self, email: str, password: str, bio_text: str = ""
     ) -> Dict[str, Any]:
-        """Параллельно запускает все проверки, не блокируя event loop."""
         email_ok, password_ok, has_profanity = await asyncio.gather(
             self.email_validate(email),
             self.password_validate(password),
@@ -140,12 +106,8 @@ class AsyncValidatorMixin:
 
 
 def sync_validate(cls: type) -> type:
-    if not issubclass(cls, SyncValidatorMixin):
-        cls = type(cls.__name__, (SyncValidatorMixin, cls), dict(cls.__dict__))
     return cls
 
 
 def async_validate(cls: type) -> type:
-    if not issubclass(cls, AsyncValidatorMixin):
-        cls = type(cls.__name__, (AsyncValidatorMixin, cls), dict(cls.__dict__))
     return cls

@@ -1,12 +1,16 @@
 # gin_orm
 
-Мини-CRUD-библиотека репозиториев для SQLAlchemy. Добавляет готовые методы `create / all / get / filter / update / delete` в твой класс-репозиторий одним декоратором — как для синхронного `Session`, так и для `AsyncSession`.
+Мини-CRUD-библиотека репозиториев для SQLAlchemy. Добавляет готовые методы `create / all / get / filter / update / delete` в твой класс-репозиторий через наследование от миксинов — как для синхронного `Session`, так и для `AsyncSession`.
 
-Плюс опциональная валидация (`email`, `password`, проверка на мат) через декораторы `sync_validate` / `async_validate`.
+Плюс опциональная валидация (`email`, `password`, проверка на мат) через миксины `SyncValidatorMixin` / `AsyncValidatorMixin`.
+
+Плюс встроенные `AsyncLogger` и `TemplateEngine` / `AsyncTemplateEngine`.
 
 ## Содержание
 
 - [Установка](#установка)
+- [Логгер](#логгер)
+- [Шаблоны](#шаблоны)
 - [Быстрый старт (async)](#быстрый-старт-async)
 - [Быстрый старт (sync)](#быстрый-старт-sync)
 - [API — методы репозитория](#api--методы-репозитория)
@@ -35,11 +39,18 @@ pip install git+https://github.com/noyemkaren-ship-it/gin_orm.git
 
 pip install git+https://github.com/noyemkaren-ship-it/gin_orm.git@v0.1.0
 
-### Перед началом стоит начать с logger
-Для использования logger импортируете 
-AsyncLogger 
-и используй так 
-```python
+### Из wheel-файла
+
+Скачай `gin_orm-0.1.0-py3-none-any.whl` из [Releases](https://github.com/noyemkaren-ship-it/gin_orm/releases) и установи:
+
+pip install gin_orm-0.1.0-py3-none-any.whl
+
+> ⚠️ Имя пакета — `gin_orm`, а импорт — `from gin import ...`. Это нормально, как у `python-telegram-bot` → `import telegram`.
+
+## Логгер
+
+Для использования логгера импортируй `AsyncLogger`:
+
 async def main():
     async with AsyncLogger("127.0.0.1", 8080, file_path="logs/app.log") as logger:
         await logger.echo("server started")
@@ -48,10 +59,9 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
-```
 
-### Также новое templateResponse вот пример кода
-```python
+## Шаблоны
+
 import asyncio
 from gin import TemplateEngine, AsyncTemplateEngine
 
@@ -79,17 +89,9 @@ async def main():
     print(s)  # <li>A</li><li>B</li>
 
 asyncio.run(main())
-```
-### Из wheel-файла
-
-Скачай `gin_orm-0.1.0-py3-none-any.whl` из [Releases](https://github.com/noyemkaren-ship-it/gin_orm/releases) и установи:
-
-pip install gin_orm-0.1.0-py3-none-any.whl
-
-> ⚠️ Имя пакета — `gin_orm`, а импорт — `from gin import ...`. Это нормально, как у `python-telegram-bot` → `import telegram`.
 
 ## Быстрый старт (async)
-```python
+
 import asyncio
 from datetime import datetime
 
@@ -97,7 +99,7 @@ from sqlalchemy import String, DateTime, func
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-from gin import async_repository, get_async_link
+from gin import AsyncRepositoryMixin, get_async_link
 
 engine = create_async_engine(get_async_link("test.db"), echo=False)
 SessionLocal = async_sessionmaker(engine, expire_on_commit=False)  # важно!
@@ -117,10 +119,8 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
 
 
-@async_repository
-class UserRepository:
+class UserRepository(AsyncRepositoryMixin[User]):
     def __init__(self, session: async_sessionmaker):
-        # передаём ФАБРИКУ сессий, а не открытую сессию
         self.session = session
 
 
@@ -150,19 +150,17 @@ if __name__ == "__main__":
     asyncio.run(main())
 
 ## Быстрый старт (sync)
-```
-```python
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from gin import sync_repository
+from gin import SyncRepositoryMixin
 
 engine = create_engine("sqlite:///./test.db")
 SessionLocal = sessionmaker(engine, expire_on_commit=False)
 
 
-@sync_repository
-class UserRepository:
+class UserRepository(SyncRepositoryMixin[User]):
     def __init__(self, session: sessionmaker):
         self.session = session
 
@@ -170,10 +168,10 @@ class UserRepository:
 repo = UserRepository(SessionLocal)
 user = repo.create(User(name="Bob", email="bob@example.com"))
 print(repo.all(User))
-```
+
 ## API — методы репозитория
 
-Все методы ниже автоматически добавляются декоратором `async_repository` / `sync_repository`. Синтаксис одинаковый, разница только в `await` для async-версии.
+Все методы ниже появляются у класса через наследование от `AsyncRepositoryMixin[Model]` / `SyncRepositoryMixin[Model]`. Синтаксис одинаковый, разница только в `await` для async-версии.
 
 > Методы **не перетирают** уже существующие в классе — можно смело переопределять их в своём репозитории.
 
@@ -412,7 +410,7 @@ for u in inactive:
 
 ## Валидация
 
-Декораторы `sync_validate` и `async_validate` добавляют в класс три метода:
+Миксины `SyncValidatorMixin` и `AsyncValidatorMixin` дают три метода:
 
 - `email_validate(email) -> bool`
 - `password_validate(password) -> bool`
@@ -447,15 +445,11 @@ for u in inactive:
 
 ### Пример (sync)
 
-> ⚠️ Порядок декораторов важен: `@sync_validate` должен стоять **над** `@sync_repository`, чтобы методы валидации были добавлены раньше CRUD-методов.
-
-from gin import sync_validate, sync_repository
+from gin import SyncValidatorMixin, SyncRepositoryMixin
 from sqlalchemy.orm import sessionmaker
 
 
-@sync_validate
-@sync_repository
-class UserSyncRepository:
+class UserSyncRepository(SyncValidatorMixin, SyncRepositoryMixin[User]):
     def __init__(self, session: sessionmaker):
         self.session = session
 
@@ -480,14 +474,12 @@ print(repo.register("Bad", "bad@example.com", "qwerty"))           # "Password n
 print(repo.register("с.у.к.а", "s@example.com", "Str0ng!Pass"))    # "Name contains bad words"
 
 ### Пример (async)
-```python
-from gin import async_validate, async_repository
+
+from gin import AsyncValidatorMixin, AsyncRepositoryMixin
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 
-@async_validate
-@async_repository
-class UserAsyncRepository:
+class UserAsyncRepository(AsyncValidatorMixin, AsyncRepositoryMixin[User]):
     def __init__(self, session: async_sessionmaker):
         self.session = session
 
@@ -502,9 +494,9 @@ class UserAsyncRepository:
 
         new_user = User(name=name, email=email, password=password)
         return await self.create(new_user)
-```
+
 Пример использования:
-```python
+
 repo = UserAsyncRepository(SessionLocal)
 
 print(await repo.register("Alice", "alice@example.com", "Str0ng!Pass"))
@@ -512,27 +504,6 @@ print(await repo.register("Alice", "alice@example.com", "Str0ng!Pass"))
 
 print(await repo.register("Bob", "bob@example", "12345"))
 # {'is_valid': False, 'email_valid': False, 'password_valid': False, 'clean_text': True}
-
-### Прямое использование без декоратора
-```
-Если PyCharm не видит методы после декоратора — наследуйся от миксинов напрямую:
-```python
-from gin import SyncValidatorMixin, SyncRepositoryMixin
-
-class UserRepository(SyncValidatorMixin, SyncRepositoryMixin[User]):
-    def __init__(self, session):
-        self.session = session
-
-Так IDE видит все методы и подсказывает типы.
-
-Аналогично для async:
-
-from gin import AsyncValidatorMixin, AsyncRepositoryMixin
-
-class UserAsyncRepository(AsyncValidatorMixin, AsyncRepositoryMixin[User]):
-    def __init__(self, session):
-        self.session = session
-```
 
 ## Исключения
 
@@ -555,7 +526,7 @@ from gin import (
 | `GinInternalServerError` | любая другая ошибка БД / сессии / транзакции | `.reason` |
 
 Пример 1 — конкретные исключения:
-```python
+
 from gin import GinError, GinNotFound, GinListIsEmpty
 
 try:
@@ -567,10 +538,9 @@ try:
     users = await repo.filter(User, raise_if_empty=True, is_active=False)
 except GinListIsEmpty as e:
     print(f"пусто: {e.reason}")
-```
 
 Пример 2 — ловить всё сразу:
-```python
+
 try:
     ...
 except GinError as e:
@@ -588,8 +558,6 @@ async def get_user(user_id: int):
     except GinNotFound:
         raise HTTPException(status_code=404, detail="User not found")
 
-```
-
 ## Утилиты подключения
 
 from gin import get_async_link, get_session
@@ -599,12 +567,10 @@ get_async_link("test.db")
 # → "sqlite+aiosqlite:///./test.db"
 
 # FastAPI-совместимая зависимость (откатывает при ошибке):
-```python
 async for session in get_session(SessionLocal):
     ...
-```
+
 # Или через Depends:
-```python
 from fastapi import Depends
 
 def get_db():
@@ -614,14 +580,11 @@ def get_db():
 async def list_users(session = Depends(get_db)):
     ...
 
-```
-
 ## Кастомные методы в репозитории
 
-Декоратор даёт базу, а доменную специфику добавляй в самом классе:
-```python
-@async_repository
-class UserRepository:
+Миксин даёт базу, а доменную специфику добавляй в самом классе:
+
+class UserRepository(AsyncRepositoryMixin[User]):
     def __init__(self, session: async_sessionmaker):
         self.session = session
 
@@ -634,9 +597,9 @@ class UserRepository:
     async def count_active(self) -> int:
         users = await self.filter(User, is_active=True)
         return len(users)
-```
+
 Пример использования:
-```python
+
 repo = UserRepository(SessionLocal)
 
 user = await repo.get_by_email("alice@example.com")
@@ -644,15 +607,12 @@ if user:
     user = await repo.activate(user)
 
 print("активных:", await repo.count_active())
-```
 
 ## Рецепты
 
 ### Регистрация пользователя с валидацией (async)
-```python
-@async_validate
-@async_repository
-class AuthRepository:
+
+class AuthRepository(AsyncValidatorMixin, AsyncRepositoryMixin[User]):
     def __init__(self, session: async_sessionmaker):
         self.session = session
 
@@ -666,24 +626,24 @@ class AuthRepository:
 
         user = await self.create(User(email=email, password=password, name=name))
         return {"ok": True, "user_id": user.id}
-```
+
 ### Пагинация (кастомный метод)
-```python
+
 async def paginate(self, model, page: int = 1, size: int = 20):
     offset = (page - 1) * size
     async with self.session() as session:
         stmt = select(model).offset(offset).limit(size)
         return (await session.execute(stmt)).scalars().all()
-```
+
 ### Поиск по подстроке (LIKE)
-```python
+
 async def search_by_name(self, query: str):
     async with self.session() as session:
         stmt = select(User).where(User.name.ilike(f"%{query}%"))
         return (await session.execute(stmt)).scalars().all()
-```
+
 ### Загрузка связей через selectinload (против MissingGreenlet)
-```python
+
 from sqlalchemy.orm import selectinload
 
 async def get_with_posts(self, user_id: int) -> User | None:
@@ -694,9 +654,9 @@ async def get_with_posts(self, user_id: int) -> User | None:
             .filter_by(id=user_id)
         )
         return (await session.execute(stmt)).scalar_one_or_none()
-```
+
 ### Массовое создание в одной транзакции
-```python
+
 async def create_many(self, models: list) -> list:
     async with self.session() as session:
         session.add_all(models)
@@ -705,15 +665,14 @@ async def create_many(self, models: list) -> list:
             await session.refresh(m)
     return models
 
-```
 ## Важные нюансы
 
 1. **`expire_on_commit=False`** в `async_sessionmaker`/`sessionmaker` — обязателен. Иначе после выхода из `async with` объект «протухнет» и обращение к `user.id` упадёт с `DetachedInstanceError`.
 2. **`self.session` — это фабрика** (`async_sessionmaker`), а не открытая сессия. Каждый метод сам делает `async with self.session() as session:`.
 3. **`filter_by` — только `==`.** Для `>`, `<`, `LIKE`, `IN`, `OR` пиши кастомный метод с `select(...).where(...)`.
 4. **Lazy-связи в async опасны.** После `await repo.all(User)` обращение к `user.posts` без `selectinload` даст `MissingGreenlet`. Загружай связи явно в кастомных методах.
-5. **Порядок декораторов:** `@sync_validate` / `@async_validate` — **над** `@sync_repository` / `@async_repository`.
-6. **PyCharm и динамические методы.** Декораторы добавляют методы через `setattr` во время выполнения — IDE их не всегда видит. В новой версии методы вынесены в миксины, поэтому наследование от `SyncRepositoryMixin` / `AsyncRepositoryMixin` / `SyncValidatorMixin` / `AsyncValidatorMixin` даёт полное автодополнение.
+5. **Миксины вместо декораторов.** Наследование `AsyncRepositoryMixin[User]` / `SyncRepositoryMixin[User]` / `AsyncValidatorMixin` / `SyncValidatorMixin` даёт полное автодополнение в PyCharm. Декораторы `@async_repository` / `@sync_repository` / `@async_validate` / `@sync_validate` больше не используются.
+6. **Порядок наследования:** валидатор — **перед** репозиторием: `class X(AsyncValidatorMixin, AsyncRepositoryMixin[User])`.
 
 ## Требования
 
