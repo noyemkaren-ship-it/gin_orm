@@ -1,3 +1,5 @@
+from requests import sessionfrom gin import sync_repository
+
 # gin_orm
 
 Мини-CRUD-библиотека репозиториев для SQLAlchemy. Добавляет готовые методы `create / all / get / filter / update / delete` в твой класс-репозиторий одним декоратором — как для синхронного `Session`, так и для `AsyncSession`.
@@ -476,6 +478,37 @@ class UserRepository:
         return len(users)
 ```
 
+# Дополнительные возможности
+## Валидация
+для добавления валидируемых функции 
+такие как:
+`email_validate`, `password_validate`
+,`have_profanity_checker`
+
+Есть два вида 
+async и sync 
+Сихронный вариант для сихрнных репозитории
+А ассихронный вариант для ассихронных репозитории
+### Добавления в класс этих функции
+Чтобы появлись методы выше в сихронном варианте
+импортируете из gin sync_validate а для ассихронного async_validate
+
+### Пример кода
+```python
+@sync_validate
+@sync_repository
+class UserSyncRepositry:
+    def __init__(self):
+        self.session = session
+    
+    def login(self, name: str, password: str):
+        if not self.password_validate(password):
+            return 'Password not good'
+        elif not self.email_validate:
+            return 'Email is not good'
+        new_user = User(name=name, password=password)
+        return self.create(new_user)
+```
 ## Важные нюансы
 
 1. **`expire_on_commit=False`** в `async_sessionmaker`/`sessionmaker` — обязателен. Иначе после выхода из `async with` объект «протухнет» и обращение к `user.id` упадёт с `DetachedInstanceError`.
