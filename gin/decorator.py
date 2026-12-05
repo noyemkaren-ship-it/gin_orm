@@ -1,4 +1,9 @@
+from __future__ import annotations
+
+from typing import Any, Generic, Sequence, TypeVar
+
 from sqlalchemy import select
+
 from gin.exceptions import (
     GinCannotCreate,
     GinInternalServerError,
@@ -6,11 +11,20 @@ from gin.exceptions import (
     GinNotFound,
 )
 
+ModelT = TypeVar("ModelT")
 
-def sync_repository(cls):
-    """Добавляет sync CRUD-методы. `self.session` — sessionmaker."""
 
-    def create(self, model):
+# ---------------------------------------------------------------------------
+# Синхронный миксин — методы объявлены явно, PyCharm их видит
+# ---------------------------------------------------------------------------
+class SyncRepositoryMixin(Generic[ModelT]):
+    """Миксин sync CRUD. Ожидает у наследника атрибут `session` — sessionmaker."""
+
+    # Объявляем, чтобы PyCharm знал о существовании атрибута.
+    # Реальное значение задаёт наследник.
+    session: Any
+
+    def create(self, model: ModelT) -> ModelT:
         try:
             with self.session() as session:
                 session.add(model)
@@ -24,7 +38,9 @@ def sync_repository(cls):
                 f"cannot create {type(model).__name__}: {e}"
             ) from e
 
-    def all(self, model, *, raise_if_empty: bool = False):
+    def all(
+        self, model: type[ModelT], *, raise_if_empty: bool = False
+    ) -> Sequence[ModelT]:
         try:
             with self.session() as session:
                 result = session.execute(select(model))
@@ -38,7 +54,13 @@ def sync_repository(cls):
             raise GinListIsEmpty(f"{model.__name__} list is empty")
         return items
 
-    def get(self, model, *, raise_if_missing: bool = True, **filters):
+    def get(
+        self,
+        model: type[ModelT],
+        *,
+        raise_if_missing: bool = True,
+        **filters: Any,
+    ) -> ModelT | None:
         try:
             with self.session() as session:
                 stmt = select(model).filter_by(**filters)
@@ -52,7 +74,13 @@ def sync_repository(cls):
             raise GinNotFound(model.__name__, **filters)
         return obj
 
-    def filter_to(self, model, *, raise_if_empty: bool = False, **filters):
+    def filter(
+        self,
+        model: type[ModelT],
+        *,
+        raise_if_empty: bool = False,
+        **filters: Any,
+    ) -> Sequence[ModelT]:
         try:
             with self.session() as session:
                 stmt = select(model).filter_by(**filters)
@@ -68,7 +96,10 @@ def sync_repository(cls):
             )
         return items
 
-    def delete(self, model):
+    # Обратная совместимость со старым именем `filter_to`
+    filter_to = filter
+
+    def delete(self, model: ModelT) -> None:
         try:
             with self.session() as session:
                 session.delete(model)
@@ -78,7 +109,7 @@ def sync_repository(cls):
                 f"failed to delete {type(model).__name__}: {e}"
             ) from e
 
-    def update(self, model, **kwargs):
+    def update(self, model: ModelT, **kwargs: Any) -> ModelT:
         try:
             with self.session() as session:
                 for key, value in kwargs.items():
@@ -92,24 +123,16 @@ def sync_repository(cls):
                 f"failed to update {type(model).__name__}: {e}"
             ) from e
 
-    methods = {
-        "create": create,
-        "all": all,
-        "get": get,
-        "filter": filter_to,
-        "delete": delete,
-        "update": update,
-    }
-    for name, fn in methods.items():
-        if not hasattr(cls, name):
-            setattr(cls, name, fn)
-    return cls
 
+# ---------------------------------------------------------------------------
+# Асинхронный миксин
+# ---------------------------------------------------------------------------
+class AsyncRepositoryMixin(Generic[ModelT]):
+    """Миксин async CRUD. Ожидает у наследника `session` — async_sessionmaker."""
 
-def async_repository(cls):
-    """Добавляет async CRUD-методы. `self.session` — async_sessionmaker."""
+    session: Any
 
-    async def create(self, model):
+    async def create(self, model: ModelT) -> ModelT:
         try:
             async with self.session() as session:
                 session.add(model)
@@ -123,7 +146,9 @@ def async_repository(cls):
                 f"cannot create {type(model).__name__}: {e}"
             ) from e
 
-    async def all(self, model, *, raise_if_empty: bool = False):
+    async def all(
+        self, model: type[ModelT], *, raise_if_empty: bool = False
+    ) -> Sequence[ModelT]:
         try:
             async with self.session() as session:
                 result = await session.execute(select(model))
@@ -137,7 +162,13 @@ def async_repository(cls):
             raise GinListIsEmpty(f"{model.__name__} list is empty")
         return items
 
-    async def get(self, model, *, raise_if_missing: bool = True, **filters):
+    async def get(
+        self,
+        model: type[ModelT],
+        *,
+        raise_if_missing: bool = True,
+        **filters: Any,
+    ) -> ModelT | None:
         try:
             async with self.session() as session:
                 stmt = select(model).filter_by(**filters)
@@ -151,7 +182,13 @@ def async_repository(cls):
             raise GinNotFound(model.__name__, **filters)
         return obj
 
-    async def filter_to(self, model, *, raise_if_empty: bool = False, **filters):
+    async def filter(
+        self,
+        model: type[ModelT],
+        *,
+        raise_if_empty: bool = False,
+        **filters: Any,
+    ) -> Sequence[ModelT]:
         try:
             async with self.session() as session:
                 stmt = select(model).filter_by(**filters)
@@ -167,7 +204,9 @@ def async_repository(cls):
             )
         return items
 
-    async def delete(self, model):
+    filter_to = filter
+
+    async def delete(self, model: ModelT) -> None:
         try:
             async with self.session() as session:
                 await session.delete(model)
@@ -177,7 +216,7 @@ def async_repository(cls):
                 f"failed to delete {type(model).__name__}: {e}"
             ) from e
 
-    async def update(self, model, **kwargs):
+    async def update(self, model: ModelT, **kwargs: Any) -> ModelT:
         try:
             async with self.session() as session:
                 for key, value in kwargs.items():
@@ -191,15 +230,21 @@ def async_repository(cls):
                 f"failed to update {type(model).__name__}: {e}"
             ) from e
 
-    methods = {
-        "create": create,
-        "all": all,
-        "get": get,
-        "filter": filter_to,
-        "delete": delete,
-        "update": update,
-    }
-    for name, fn in methods.items():
-        if not hasattr(cls, name):
-            setattr(cls, name, fn)
+
+# ---------------------------------------------------------------------------
+# Декораторы — оставлены для обратной совместимости.
+# Внутри они просто подмешивают миксины, поэтому PyCharm их тоже видит
+# (методы уже описаны в миксинах).
+# ---------------------------------------------------------------------------
+def sync_repository(cls: type) -> type:
+    """Добавляет sync CRUD-методы (совместимый фасад над SyncRepositoryMixin)."""
+    if not issubclass(cls, SyncRepositoryMixin):
+        cls = type(cls.__name__, (SyncRepositoryMixin, cls), dict(cls.__dict__))
+    return cls
+
+
+def async_repository(cls: type) -> type:
+    """Добавляет async CRUD-методы (совместимый фасад над AsyncRepositoryMixin)."""
+    if not issubclass(cls, AsyncRepositoryMixin):
+        cls = type(cls.__name__, (AsyncRepositoryMixin, cls), dict(cls.__dict__))
     return cls
