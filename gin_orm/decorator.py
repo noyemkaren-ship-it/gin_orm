@@ -1,7 +1,7 @@
 from __future__ import annotations
 from typing import Any, Generic, Sequence, TypeVar
 from sqlalchemy import select
-from gin.exceptions import (
+from gin_orm.exceptions import (
     GinCannotCreate,
     GinInternalServerError,
     GinListIsEmpty,
