@@ -129,7 +129,7 @@ class AsyncRepositoryMixin(Generic[ModelT]):
     async def delete(self, model: ModelT) -> None:
         try:
             async with self.session() as session:
-                await session.delete(model)
+                session.delete(model)  # ✅ без await
                 await session.commit()
         except Exception as e:
             raise GinInternalServerError(f"failed to delete {type(model).__name__}: {e}") from e
@@ -137,12 +137,12 @@ class AsyncRepositoryMixin(Generic[ModelT]):
     async def update(self, model: ModelT, **kwargs: Any) -> ModelT:
         try:
             async with self.session() as session:
+                merged = await session.merge(model)  # ✅ безопасно для detached
                 for key, value in kwargs.items():
-                    setattr(model, key, value)
-                session.add(model)
+                    setattr(merged, key, value)
                 await session.commit()
-                await session.refresh(model)
-                return model
+                await session.refresh(merged)
+                return merged
         except Exception as e:
             raise GinInternalServerError(f"failed to update {type(model).__name__}: {e}") from e
 
