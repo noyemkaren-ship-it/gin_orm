@@ -119,3 +119,19 @@ class AsyncLogger:
                 await self._flush()
         except asyncio.CancelledError:
             raise
+
+
+from functools import wraps
+
+
+def logg(host: str, port: int):
+    def decorator(func):
+        @wraps(func)
+        async def wrapper(*args, **kwargs):  # 3. Асинхронная обертка
+            async with AsyncLogger(
+                host=host,
+                port=port,
+            ) as logger:
+                return await func(logger, *args, **kwargs)
+        return wrapper
+    return decorator

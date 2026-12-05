@@ -1,4 +1,4 @@
-from .logger import AsyncLogger
+from .logger import AsyncLogger, logg
 from .help import (
     get_async_link,
     get_session,
@@ -24,4 +24,5 @@ __all__ = [
     'get_readme_link', 'AsyncLogger',
     'AsyncRepositoryMixin', 'SyncRepositoryMixin',
     'AsyncValidatorMixin', 'SyncValidatorMixin',
+    'logg'
 ]
