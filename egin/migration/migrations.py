@@ -1,4 +1,4 @@
-# gin_orm/migration.py
+# egin/migration.py
 from __future__ import annotations
 
 from typing import Any, Iterable

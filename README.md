@@ -832,9 +832,35 @@ await v.have_profanity_checker("some text")
 
 Проверяет email (формат и одноразовые домены), пароль (длина, регистр, цифры, спецсимволы, слабые паттерны) и нецензурную лексику (с учётом leet-замен).
 
-## Лицензия
+### Пример нового класса GinService
+```python
+from fastapi import FastAPI
+from your_module import GinService, get, post  # Импортируйте из вашего файла
 
-MIT
+
+class HelloService(GinService):
+    def __init__(self, app: FastAPI):
+        super().__init__(app)
+        self.counter = 0
+
+    @get("/")
+    async def hello(self):
+        return {"message": "Привет, мир!"}
+
+    @post("/click")
+    async def add_click(self):
+        self.counter += 1
+        return {"clicks": self.counter}
+
+
+app = FastAPI()
+
+service = HelloService(app)
+service.initial_app()
+
+```
+
+### Также все импорты теперь через egin
 
 ## Лицензия
 

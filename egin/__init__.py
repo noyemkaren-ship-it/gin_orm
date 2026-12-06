@@ -10,7 +10,7 @@ from .decorator import (
     AsyncRepositoryMixin,
     SyncRepositoryMixin
 )
-from gin_orm.validate import SyncValidatorMixin, AsyncValidatorMixin
+from egin.validate import SyncValidatorMixin, AsyncValidatorMixin
 
 __all__ = [
     'sync_repository', 'async_repository',

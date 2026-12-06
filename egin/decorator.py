@@ -5,7 +5,7 @@ from typing import Any, AsyncContextManager, Callable, ContextManager, Generic, 
 from sqlalchemy import func, select
 from sqlalchemy.exc import MultipleResultsFound, NoResultFound
 
-from gin_orm.exceptions import (
+from egin.exceptions import (
     GinCannotCreate,
     GinInternalServerError,
     GinListIsEmpty,
