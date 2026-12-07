@@ -1,3 +1,7 @@
-from .service import GinService
+from .controller import GinController, get, post, update, delete
 
-__all__ = ["GinService"]
+__all__ = [
+    "GinController",
+    "get", "post",
+    "update", "delete",
+]

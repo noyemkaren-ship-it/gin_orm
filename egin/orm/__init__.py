@@ -12,6 +12,7 @@ from sqlalchemy import (
     ForeignKey, Boolean,
     create_engine,
 )
+from .decorator import SyncRepositoryMixin, AsyncRepositoryMixin
 
 __all__ = [
     'Integer', 'String',
@@ -20,5 +21,7 @@ __all__ = [
     'DeclarativeBase', 'create_engine',
     'create_async_engine', 'async_sessionmaker',
     'sessionmaker', 'AsyncSession',
-    'Session',
+    'Session', 'SyncRepositoryMixin',
+    'AsyncRepositoryMixin',
 ]
+

@@ -835,10 +835,10 @@ await v.have_profanity_checker("some text")
 ### Пример нового класса GinService
 ```python
 from fastapi import FastAPI
-from your_module import GinService, get, post  # Импортируйте из вашего файла
+from egin.api import GinController, get, post  # Импортируйте из вашего файла
 
 
-class HelloService(GinService):
+class HelloService(GinController):
     def __init__(self, app: FastAPI):
         super().__init__(app)
         self.counter = 0

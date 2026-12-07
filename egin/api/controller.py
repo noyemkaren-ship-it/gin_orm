@@ -1,8 +1,8 @@
-from typing import Callable, Any
+from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 import mimetypes
-
+from typing import Callable, Any
 
 def route(path: str, methods: list[str], tags: list[str] | None = None, **kwargs: Any):
     def decorator(func: Callable[..., Any]) -> Callable[..., Any]:
@@ -31,7 +31,7 @@ def delete(path: str, tags: list[str] | None = None, **kwargs: Any):
     return route(path, ["DELETE"], tags=tags, **kwargs)
 
 
-class GinService:
+class GinController:
     def __init__(self, app: FastAPI):
         self.app = app
 
@@ -42,7 +42,6 @@ class GinService:
     def initial_app(self) -> None:
         """Автоматически находит все декорированные методы и регистрирует их в FastAPI."""
         for attr_name in dir(self):
-            # Пропускаем магические методы, чтобы не сломать FastAPI
             if attr_name.startswith("__"):
                 continue
             attr = getattr(self, attr_name)
