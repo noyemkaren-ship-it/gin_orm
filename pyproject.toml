@@ -52,10 +52,10 @@ dev = [
 Homepage = "https://github.com/noyemkaren-ship-it/gin"
 
 [tool.setuptools.packages.find]
-include = ["gin_orm*"]
+include = ["egin*"]
 
 [tool.setuptools.package-data]
-gin_orm = ["py.typed"]
+egin = ["py.typed"]
 
 [tool.ruff]
 line-length = 100

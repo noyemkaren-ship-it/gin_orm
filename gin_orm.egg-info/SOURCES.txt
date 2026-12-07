@@ -1,7 +1,0 @@
-README.md
-pyproject.toml
-gin_orm.egg-info/PKG-INFO
-gin_orm.egg-info/SOURCES.txt
-gin_orm.egg-info/dependency_links.txt
-gin_orm.egg-info/requires.txt
-gin_orm.egg-info/top_level.txt
