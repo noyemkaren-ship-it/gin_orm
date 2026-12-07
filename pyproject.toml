@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "egin"
-version = "0.1.1"
+version = "0.1.2"
 description = "Мини-CRUD-библиотека репозиториев для SQLAlchemy + JWT-операции"
 readme = "README.md"
 requires-python = ">=3.10"
